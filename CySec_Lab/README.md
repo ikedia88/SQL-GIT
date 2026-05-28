@@ -26,6 +26,7 @@
 | **8 Hands-On Challenges** | Covers every SQLi type from the textbook |
 | **3 Security Levels** | Low (vulnerable), Medium (partially protected), High (secure) |
 | **Progress Tracking** | Score system with challenge completion badges |
+| **Social Sharing** | Share achievements to LinkedIn, Facebook, X, and Instagram |
 | **Real-Time Monitoring** | Login attempt logs and audit trail |
 | **phpMyAdmin Included** | Direct database access for query analysis |
 | **Docker-First Design** | One-command deployment |
