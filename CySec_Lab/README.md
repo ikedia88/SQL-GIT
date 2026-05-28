@@ -10,7 +10,7 @@
   <img src="https://img.shields.io/badge/MariaDB-11.4-orange.svg" alt="MariaDB">
   <img src="https://img.shields.io/badge/Docker-Ready-2496ED.svg" alt="Docker">
   <img src="https://img.shields.io/badge/License-Education-yellow.svg" alt="License">
-  <img src="https://img.shields.io/badge/Tests-26%2F26%20Passed-brightgreen.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-47%2F47%20Passed-brightgreen.svg" alt="Tests">
 </p>
 
 > **WARNING:** This application contains INTENTIONAL security vulnerabilities for educational purposes ONLY. Use exclusively in isolated lab environments (localhost, Docker, VMs). Never deploy on public networks or systems you do not own. Unauthorized access to computer systems is illegal.
