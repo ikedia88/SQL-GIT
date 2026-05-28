@@ -179,13 +179,13 @@ def safe_query_db(query, params=None, fetch=True):
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 def get_completed_challenges():
     """Get set of completed challenge IDs from session."""
-    return session.get('completed', set())
+    return set(session.get('completed', []))
 
 def mark_challenge_complete(challenge_id):
     """Mark a challenge as completed."""
     completed = get_completed_challenges()
     completed.add(challenge_id)
-    session['completed'] = completed
+    session['completed'] = list(completed)  # JSON-serializable (list, not set)
     session['score'] = sum(
         CHALLENGES[c]['points'] for c in completed
         if c in CHALLENGES

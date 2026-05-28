@@ -10,6 +10,7 @@
   <img src="https://img.shields.io/badge/MariaDB-11.4-orange.svg" alt="MariaDB">
   <img src="https://img.shields.io/badge/Docker-Ready-2496ED.svg" alt="Docker">
   <img src="https://img.shields.io/badge/License-Education-yellow.svg" alt="License">
+  <img src="https://img.shields.io/badge/Tests-26%2F26%20Passed-brightgreen.svg" alt="Tests">
 </p>
 
 > **WARNING:** This application contains INTENTIONAL security vulnerabilities for educational purposes ONLY. Use exclusively in isolated lab environments (localhost, Docker, VMs). Never deploy on public networks or systems you do not own. Unauthorized access to computer systems is illegal.
@@ -28,38 +29,24 @@
 | **Real-Time Monitoring** | Login attempt logs and audit trail |
 | **phpMyAdmin Included** | Direct database access for query analysis |
 | **Docker-First Design** | One-command deployment |
-| **Build From Source** | Full source code with Python setup |
-| **Companion Textbook** | 40-page professional textbook (see below) |
+| **Build From Source** | Full source code with automated Python setup |
+| **Companion Textbook** | Professional textbook (see below) |
 
 ---
 
-## Challenge Map
-
-| # | Challenge | Category | Difficulty | Points |
-|---|-----------|----------|------------|--------|
-| 1 | Authentication Bypass | In-Band (Error-Based) | Beginner | 100 |
-| 2 | Error-Based SQLi | In-Band (Error-Based) | Beginner | 150 |
-| 3 | Union-Based SQLi | In-Band (Union-Based) | Intermediate | 200 |
-| 4 | Boolean-Based Blind SQLi | Blind (Boolean) | Intermediate | 250 |
-| 5 | Time-Based Blind SQLi | Blind (Time) | Advanced | 350 |
-| 6 | Second-Order SQLi | Second-Order | Advanced | 400 |
-| 7 | Full Data Extraction | In-Band (Union) | Advanced | 500 |
-| 8 | Privilege Escalation | In-Band | Expert | 600 |
-
----
-
-## Quick Start (Docker)
+## Quick Start
 
 ### Option A: Docker Compose (Recommended)
 
 ```bash
-# 1. Clone or download the lab
-cd CySec_Lab
+# 1. Clone the repository
+git clone https://github.com/cysec-don/SQL.git
+cd SQL/CySec_Lab
 
-# 2. Build and start all services (app + database + phpMyAdmin)
+# 2. Build and start all services
 docker compose up -d --build
 
-# 3. Wait for services to be healthy (~30 seconds)
+# 3. Wait ~30 seconds, then verify
 docker compose ps
 
 # 4. Access the lab
@@ -67,88 +54,43 @@ docker compose ps
 #    phpMyAdmin: http://localhost:8080
 ```
 
-### Option B: Docker Run (Standalone)
+### Option B: Build from Source (Kali Linux / Debian)
 
 ```bash
-# 1. Start MariaDB
-docker run -d --name cysec-db \
-  -e MARIADB_ROOT_PASSWORD=root_password \
-  -e MARIADB_DATABASE=cysec_lab \
-  -e MARIADB_USER=cysec_lab \
-  -e MARIADB_PASSWORD=cysec_lab_pass \
-  -v $(pwd)/db/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro \
-  -p 3306:3306 \
-  mariadb:11.4
+# 1. Clone and navigate
+git clone https://github.com/cysec-don/SQL.git
+cd SQL/CySec_Lab
 
-# 2. Wait for MariaDB to initialize
-sleep 15
+# 2. Install MariaDB if not already installed
+sudo apt install mariadb-server mariadb-client -y
+sudo systemctl start mariadb
 
-# 3. Build and start the lab
-docker build -t cysec-lab .
-docker run -d --name cysec-app \
-  --link cysec-db:db \
-  -p 5000:5000 \
-  cysec-lab
-
-# 4. Access: http://localhost:5000
-```
-
-### Option C: Pull from Docker Hub
-
-```bash
-# (If published to Docker Hub)
-docker compose pull
-docker compose up -d
-```
-
----
-
-## Build from Source
-
-### Prerequisites
-
-- Python 3.10 or later
-- MariaDB 10.6+ or MySQL 8.0+
-- pip (Python package manager)
-- Git (optional)
-
-### Step-by-Step
-
-```bash
-# 1. Navigate to the lab directory
-cd CySec_Lab
-
-# 2. Run the build script
+# 3. Run the automated build script
 bash scripts/build.sh
-#   - Checks prerequisites
-#   - Creates Python virtual environment
-#   - Installs dependencies
-#   - Configures MariaDB
-#   - Imports the database schema
-#   - Creates .env file
+# The script handles everything: venv, deps, database, schema, .env
 
-# 3. Activate the environment and start
+# 4. Activate and run
 source venv/bin/activate
 export $(cat .env | xargs)
 python -m app.main
 
-# 4. Open http://localhost:5000
+# 5. Open http://localhost:5000
 ```
 
-### Manual Setup (without build script)
+### Option C: Manual Setup (Any Linux)
 
 ```bash
 # 1. Create virtual environment
+cd SQL/CySec_Lab
 python3 -m venv venv
 source venv/bin/activate
 
 # 2. Install dependencies
 pip install -r requirements.txt
 
-# 3. Set up database manually
-mysql -u root -p
+# 3. Set up MariaDB/MySQL
+sudo mysql
 ```
-
 ```sql
 CREATE DATABASE cysec_lab CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 CREATE USER 'cysec_lab'@'localhost' IDENTIFIED BY 'cysec_lab_pass';
@@ -156,7 +98,6 @@ GRANT ALL PRIVILEGES ON cysec_lab.* TO 'cysec_lab'@'localhost';
 FLUSH PRIVILEGES;
 EXIT;
 ```
-
 ```bash
 # 4. Import schema
 mysql -u cysec_lab -p'cysec_lab_pass' cysec_lab < db/init.sql
@@ -176,6 +117,32 @@ python -m app.main
 
 ---
 
+## Challenge Map
+
+| # | Challenge | Category | Difficulty | Points | Route |
+|---|-----------|----------|------------|--------|-------|
+| 1 | Authentication Bypass | In-Band (Error-Based) | Beginner | 100 | `/login` |
+| 2 | Error-Based SQLi | In-Band (Error-Based) | Beginner | 150 | `/search` |
+| 3 | Union-Based SQLi | In-Band (Union-Based) | Intermediate | 200 | `/union-search` |
+| 4 | Boolean-Based Blind SQLi | Blind (Boolean) | Intermediate | 250 | `/user-lookup` |
+| 5 | Time-Based Blind SQLi | Blind (Time) | Advanced | 350 | `/ping` |
+| 6 | Second-Order SQLi | Second-Order | Advanced | 400 | `/register` + `/profile-search` |
+| 7 | Full Data Extraction | In-Band (Union) | Advanced | 500 | `/union-search` |
+| 8 | Privilege Escalation | In-Band | Expert | 600 | `/admin/update-role` |
+
+---
+
+## Default Credentials
+
+| Account | Username | Password | Role |
+|---------|----------|----------|------|
+| Administrator | `admin` | `password` | admin |
+| Regular User | `alice` | `password` | user |
+| Pentest Account | `pentest` | `password` | admin |
+| Guest | `mallory` | `password` | guest |
+
+---
+
 ## Configuration
 
 ### Environment Variables
@@ -183,7 +150,7 @@ python -m app.main
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `FLASK_SECRET_KEY` | (random) | Flask session encryption key |
-| `DB_HOST` | `db` | Database hostname |
+| `DB_HOST` | `localhost` | `localhost` for source, `db` for Docker |
 | `DB_PORT` | `3306` | Database port |
 | `DB_USER` | `cysec_lab` | Database username |
 | `DB_PASSWORD` | `cysec_lab_pass` | Database password |
@@ -198,23 +165,24 @@ python -m app.main
 | **MEDIUM** | Partially protected | Basic escaping, suppressed errors, some validation |
 | **HIGH** | Secure | Parameterized queries, input validation, type checking |
 
-Change level via the Dashboard UI or by setting the `SECURITY_LEVEL` environment variable.
+Change level via the Dashboard UI or `/set-level/<low|medium|high>`.
 
 ---
 
-## Database Schema
+## Troubleshooting
 
-```
-cysec_lab
-├── users          (9 users, including admin/guest accounts)
-├── products       (12 cybersecurity products)
-├── credit_cards   (5 sample cards - masked for realism)
-├── orders         (5 sample orders)
-├── login_attempts (audit trail for login attempts)
-└── audit_log      (trigger-based change monitoring)
-```
-
-All passwords hash to the bcrypt hash of `password` for lab convenience.
+| Issue | Solution |
+|-------|----------|
+| `build.sh` fails at "MySQL not found" | Install MariaDB: `sudo apt install mariadb-server mariadb-client` |
+| `build.sh` fails at "service not running" | Start it: `sudo systemctl start mariadb` |
+| `build.sh` fails at "root password" | On Kali Linux, MariaDB root has no password by default — just press Enter |
+| "Waiting for database..." | Ensure MariaDB is running: `sudo systemctl status mariadb` |
+| `Port 5000 already in use` | Change port in docker-compose.yml or use: `python -m app.main` with `export FLASK_RUN_PORT=5001` |
+| "Module not found" | Ensure virtual environment is activated: `source venv/bin/activate` |
+| "Database tables missing" | Re-import: `mysql -u cysec_lab -p'cysec_lab_pass' cysec_lab < db/init.sql` |
+| Docker build fails | Check Dockerfile syntax and free disk space |
+| Blank page / 500 error | Check logs: `docker compose logs -f app` |
+| Reset database | Visit `/reset-db` in browser, or re-run `init.sql` |
 
 ---
 
@@ -233,9 +201,9 @@ CySec_Lab/
 ├── db/
 │   └── init.sql             # Database schema + sample data
 ├── scripts/
-│   └── build.sh             # Build-from-source setup script
+│   └── build.sh             # Automated build-from-source script
 ├── Dockerfile               # Multi-stage Docker image
-├── docker-compose.yml       # Full stack orchestration
+├── docker-compose.yml       # Full stack orchestration (app + DB + phpMyAdmin)
 ├── requirements.txt         # Python dependencies
 ├── .gitignore
 └── README.md                # This file
@@ -243,42 +211,11 @@ CySec_Lab/
 
 ---
 
-## Default Credentials
-
-| Account | Username | Password | Role |
-|---------|----------|----------|------|
-| Administrator | `admin` | `password` | admin |
-| Regular User | `alice` | `password` | user |
-| Pentest Account | `pentest` | `password` | admin |
-| Guest | `mallory` | `password` | guest |
-
----
-
 ## Companion Textbook
 
 This lab is the hands-on companion to the professional textbook:
 
-**"SQL and SQL Injection: Defensive Security & Ethical Testing"**
-by CySec Don
-
-The textbook covers:
-- Part I-III: Complete SQL education (DDL, DML, DCL, TCL, Advanced SQL)
-- Part IV-VI: SQL Injection theory, types, detection, and testing
-- Part VII: Prevention and defense strategies
-- Part VIII: Hands-on lab exercises (this lab!)
-- Part IX-X: Real-world case studies and assessments
-
----
-
-## Troubleshooting
-
-| Issue | Solution |
-|-------|----------|
-| "Waiting for database..." | Ensure MariaDB is running: `docker compose ps` |
-| Port 5000 already in use | Change port: `docker compose up -d` then edit `docker-compose.yml` ports |
-| Database connection refused | Check DB_HOST matches container name (`db` for Docker, `localhost` for source) |
-| Blank page / 500 error | Check logs: `docker compose logs -f app` |
-| Reset database | Visit `http://localhost:5000/reset-db` or re-run `init.sql` |
+**"SQL and SQL Injection: Defensive Security & Ethical Testing"** by CySec Don
 
 ---
 

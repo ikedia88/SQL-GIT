@@ -42,13 +42,14 @@ An intentionally vulnerable Flask web application with 8 progressive challenges 
 ## Quick Start — Lab
 
 ```bash
-cd CySec_Lab
-docker compose up -d --build
-# Lab:     http://localhost:5000
-# phpMyAdmin: http://localhost:8080
+# Docker (one command):
+cd CySec_Lab && docker compose up -d --build
+
+# Source (Kali Linux):
+cd CySec_Lab && bash scripts/build.sh
 ```
 
-See [CySec_Lab/README.md](CySec_Lab/README.md) for full setup instructions.
+See **[CySec_Lab/README.md](CySec_Lab/README.md)** for full setup instructions including Docker, source build, and manual setup.
 
 ---
 
