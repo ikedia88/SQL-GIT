@@ -37,7 +37,7 @@ COPY --chown=cysec:cysec db/ ./db/
 
 # Environment variables (defaults for Docker)
 ENV FLASK_SECRET_KEY=cysec-lab-docker-change-me
-ENV DB_HOST=db
+ENV DB_HOST=localhost
 ENV DB_PORT=3306
 ENV DB_USER=cysec_lab
 ENV DB_PASSWORD=cysec_lab_pass
