@@ -15,6 +15,11 @@ WARNING: This application contains INTENTIONAL security vulnerabilities.
 import os
 import re
 import time
+import logging
+import hashlib
+import pathlib
+from functools import wraps
+from dotenv import load_dotenv
 from flask import (
     Flask, render_template, request, redirect, url_for,
     session, jsonify, g, flash, abort
@@ -25,6 +30,9 @@ from mysql.connector import Error as MySQLError
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # CONFIGURATION
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# Load .env file if present (for source installs)
+load_dotenv()
+
 app = Flask(__name__)
 app.secret_key = os.environ.get('FLASK_SECRET_KEY', 'cysec-lab-dev-key-change-in-production')
 
@@ -36,7 +44,7 @@ SECURITY_LEVEL = os.environ.get('SECURITY_LEVEL', 'low')
 
 # Database configuration
 DB_CONFIG = {
-    'host': os.environ.get('DB_HOST', 'db'),
+    'host': os.environ.get('DB_HOST', 'localhost'),
     'port': int(os.environ.get('DB_PORT', 3306)),
     'user': os.environ.get('DB_USER', 'cysec_lab'),
     'password': os.environ.get('DB_PASSWORD', 'cysec_lab_pass'),
@@ -174,14 +182,14 @@ def safe_query_db(query, params=None, fetch=True):
 # HELPERS
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 def get_completed_challenges():
-    """Get list of completed challenge IDs from session."""
+    """Get set of completed challenge IDs from session."""
     return set(session.get('completed', []))
 
 def mark_challenge_complete(challenge_id):
     """Mark a challenge as completed."""
     completed = get_completed_challenges()
     completed.add(challenge_id)
-    session['completed'] = list(completed)
+    session['completed'] = list(completed)  # JSON-serializable (list, not set)
     session['score'] = sum(
         CHALLENGES[c]['points'] for c in completed
         if c in CHALLENGES
@@ -244,6 +252,7 @@ def index():
         max_score=max_score,
         security_level=SECURITY_LEVEL,
         recent_attempts=attempts,
+        login_attempts=len(attempts) > 0,
         audit_log=audit,
     )
 
@@ -347,6 +356,7 @@ def search():
     search_term = ''
     error_msg = None
     num_columns = 3  # Column count hint
+    category = ''
 
     if request.method == 'POST':
         search_term = request.form.get('q', '')
@@ -407,6 +417,7 @@ def union_search():
     results = []
     search_term = ''
     error_msg = None
+    category = ''
 
     if request.method == 'POST':
         search_term = request.form.get('q', '')
@@ -454,7 +465,7 @@ def union_search():
 
     return render_template('search.html',
         results=results, search_term=search_term, error=error_msg,
-        num_columns=3, mode='union', category='',
+        num_columns=3, mode='union', category=category,
         challenge=CHALLENGES['union_based'],
     )
 
@@ -525,8 +536,8 @@ def user_lookup():
                 hint = "Invalid user ID."
 
     return render_template('user_lookup.html',
-        result=result, lookup_id=lookup_id, hint=hint,
-        submitted=True if request.method == 'POST' else False,
+        user=result, user_id=lookup_id, hint=hint,
+        submitted=True if lookup_id else False,
         challenge=CHALLENGES['boolean_blind'],
     )
 
@@ -651,7 +662,6 @@ def register():
 
     return render_template('register.html',
         error=error, success=success_msg,
-        username=username, email=email, department=department,
         challenge=CHALLENGES['second_order'],
     )
 
@@ -670,7 +680,7 @@ def profile_search():
             try:
                 # This pulls the stored username and uses it in a new query
                 query = f"""
-                    SELECT u.user_id, u.username, u.email, u.department, u.salary, u.role
+                    SELECT u.user_id, u.username, u.email, u.department, u.salary
                     FROM users u
                     WHERE u.username = '{search_term}'
                 """
@@ -695,7 +705,7 @@ def profile_search():
             try:
                 safe_term = sanitize_input(search_term)
                 results = safe_query_db(
-                    "SELECT user_id, username, email, department, salary, role FROM users WHERE username = %s",
+                    "SELECT user_id, username, email, department, salary FROM users WHERE username = %s",
                     (safe_term,)
                 )
                 if results:
@@ -709,7 +719,7 @@ def profile_search():
         else:
             try:
                 results = safe_query_db(
-                    "SELECT user_id, username, email, department, salary, role FROM users WHERE username = %s",
+                    "SELECT user_id, username, email, department, salary FROM users WHERE username = %s",
                     (search_term,)
                 )
                 if results:
@@ -721,7 +731,7 @@ def profile_search():
                 hint = "Profile lookup failed."
 
     return render_template('profile_search.html',
-        result=result, search_term=search_term, hint=hint,
+        profile=result, username=search_term, hint=hint,
         challenge=CHALLENGES['second_order'],
     )
 
@@ -789,7 +799,7 @@ def admin_update_role():
                 error = "Invalid input."
 
     return render_template('admin.html',
-        users=users_list, error=error, success=success_msg,
+        users=users_list, error=error, success_msg=success_msg,
         challenge=CHALLENGES['privilege_escalation'],
     )
 
@@ -819,24 +829,26 @@ def reset_db():
     try:
         conn = get_db()
         cursor = conn.cursor()
-        # Try Docker path first, then local source path
-        sql_path = '/app/db/init.sql'
-        if not os.path.exists(sql_path):
-            sql_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'db', 'init.sql')
-        with open(sql_path, 'r') as f:
+        # Find init.sql in both Docker and source paths
+        sql_paths = [
+            pathlib.Path('/app/db/init.sql'),
+            pathlib.Path(__file__).resolve().parent.parent / 'db' / 'init.sql',
+        ]
+        init_file = None
+        for p in sql_paths:
+            if p.exists():
+                init_file = p
+                break
+        if not init_file:
+            flash('Reset failed: init.sql not found', 'error')
+            return redirect(url_for('index'))
+        with open(init_file, 'r') as f:
             sql = f.read()
-        # mysql.connector doesn't support DELIMITER syntax
-        statements = sql.split(';')
-        for stmt in statements:
-            stmt = stmt.strip()
-            if not stmt or stmt.startswith('DELIMITER') or stmt == '//':
-                continue
-            stmt = stmt.replace('//', '')
-            if stmt.strip():
-                try:
-                    cursor.execute(stmt)
-                except Exception:
-                    pass  # Skip individual failures (e.g. partial trigger body)
+        # Handle DELIMITER directives (mysql client only, not Python connector)
+        sql = sql.replace('DELIMITER //', '').replace('DELIMITER ;', '')
+        sql = sql.replace('END//', 'END;')  # Ensure semicolon terminates the statement
+        for result in cursor.execute(sql, multi=True):
+            pass
         conn.commit()
         cursor.close()
         session.clear()
@@ -877,7 +889,6 @@ def api_schema():
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 if __name__ == '__main__':
     # Wait for database to be ready on first startup
-    import time
     max_retries = 30
     for i in range(max_retries):
         try:

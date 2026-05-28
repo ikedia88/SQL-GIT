@@ -132,10 +132,15 @@ echo ""
 echo -e "${BOLD}Setting up database...${NC}"
 
 # Detect root access method
+# On Kali Linux, MariaDB root uses unix_socket auth — requires sudo
+# On other systems, root may have no password or a set password
 ROOT_AUTH=""
 if $MYSQL_CMD -u root -e "SELECT 1;" &> /dev/null; then
     ROOT_AUTH="no_pass"
     echo -e "  ${GREEN}[OK]${NC} MySQL root access (no password)"
+elif sudo $MYSQL_CMD -u root -e "SELECT 1;" &> /dev/null; then
+    ROOT_AUTH="sudo_no_pass"
+    echo -e "  ${GREEN}[OK]${NC} MySQL root access via sudo (unix_socket auth)"
 elif $MYSQL_CMD -u root -p'' -e "SELECT 1;" &> /dev/null; then
     ROOT_AUTH="empty_pass"
     echo -e "  ${GREEN}[OK]${NC} MySQL root access (empty password)"
@@ -152,13 +157,16 @@ else
         echo -e "  ${GREEN}[OK]${NC} MySQL root access verified"
     else
         echo -e "  ${RED}[ERROR]${NC} Failed to connect with provided root password."
+        echo -e "  ${YELLOW}Tip:${NC} On Kali Linux, try: ${CYAN}sudo mysql -u root${NC}"
         exit 1
     fi
 fi
 
 # Build mysql command with auth
 build_root_cmd() {
-    if [ "$ROOT_AUTH" = "no_pass" ]; then
+    if [ "$ROOT_AUTH" = "sudo_no_pass" ]; then
+        echo "sudo $MYSQL_CMD -u root"
+    elif [ "$ROOT_AUTH" = "no_pass" ]; then
         echo "$MYSQL_CMD -u root"
     elif [ "$ROOT_AUTH" = "empty_pass" ]; then
         echo "$MYSQL_CMD -u root -p''"

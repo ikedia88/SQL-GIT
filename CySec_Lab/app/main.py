@@ -19,6 +19,7 @@ import logging
 import hashlib
 import pathlib
 from functools import wraps
+from dotenv import load_dotenv
 from flask import (
     Flask, render_template, request, redirect, url_for,
     session, jsonify, g, flash, abort
@@ -29,6 +30,9 @@ from mysql.connector import Error as MySQLError
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # CONFIGURATION
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# Load .env file if present (for source installs)
+load_dotenv()
+
 app = Flask(__name__)
 app.secret_key = os.environ.get('FLASK_SECRET_KEY', 'cysec-lab-dev-key-change-in-production')
 
@@ -842,7 +846,7 @@ def reset_db():
             sql = f.read()
         # Handle DELIMITER directives (mysql client only, not Python connector)
         sql = sql.replace('DELIMITER //', '').replace('DELIMITER ;', '')
-        sql = sql.replace('END//', 'END')
+        sql = sql.replace('END//', 'END;')  # Ensure semicolon terminates the statement
         for result in cursor.execute(sql, multi=True):
             pass
         conn.commit()

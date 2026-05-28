@@ -5,16 +5,12 @@
 -- educational purposes ONLY. Use exclusively in controlled lab
 -- environments behind localhost or isolated Docker networks.
 -- ═══════════════════════════════════════════════════════════════
-
-CREATE DATABASE IF NOT EXISTS cysec_lab
-  CHARACTER SET utf8mb4
-  COLLATE utf8mb4_unicode_ci;
-
-USE cysec_lab;
+-- NOTE: Import this file AFTER creating the database:
+--   mysql -u cysec_lab -p'cysec_lab_pass' cysec_lab < db/init.sql
+-- ═══════════════════════════════════════════════════════════════
 
 -- ─── Users table ─────────────────────────────────────────────
 DROP TABLE IF EXISTS audit_log;
-DROP TABLE IF EXISTS order_items;
 DROP TABLE IF EXISTS orders;
 DROP TABLE IF EXISTS products;
 DROP TABLE IF EXISTS credit_cards;

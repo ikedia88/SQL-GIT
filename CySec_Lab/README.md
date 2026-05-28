@@ -68,11 +68,12 @@ sudo systemctl start mariadb
 # 3. Run the automated build script
 bash scripts/build.sh
 # The script handles everything: venv, deps, database, schema, .env
+# It auto-detects Kali's unix_socket auth (uses sudo automatically)
 
 # 4. Activate and run
 source venv/bin/activate
-export $(cat .env | xargs)
 python -m app.main
+# (No manual env export needed — .env is auto-loaded)
 
 # 5. Open http://localhost:5000
 ```
@@ -175,7 +176,7 @@ Change level via the Dashboard UI or `/set-level/<low|medium|high>`.
 |-------|----------|
 | `build.sh` fails at "MySQL not found" | Install MariaDB: `sudo apt install mariadb-server mariadb-client` |
 | `build.sh` fails at "service not running" | Start it: `sudo systemctl start mariadb` |
-| `build.sh` fails at "root password" | On Kali Linux, MariaDB root has no password by default — just press Enter |
+| `build.sh` fails at "root password" | On Kali Linux, MariaDB root uses unix_socket auth. The script auto-detects this via `sudo`. Make sure your user has sudo access. |
 | "Waiting for database..." | Ensure MariaDB is running: `sudo systemctl status mariadb` |
 | `Port 5000 already in use` | Change port in docker-compose.yml or use: `python -m app.main` with `export FLASK_RUN_PORT=5001` |
 | "Module not found" | Ensure virtual environment is activated: `source venv/bin/activate` |

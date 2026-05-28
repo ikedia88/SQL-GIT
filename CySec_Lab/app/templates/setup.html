@@ -163,6 +163,10 @@ export SECURITY_LEVEL=low</code></pre>
           <td>Check <code class="inline-code">DB_HOST</code> matches container name (<code class="inline-code">db</code> for Docker, <code class="inline-code">localhost</code> for source).</td>
         </tr>
         <tr>
+          <td>build.sh fails at "root password" on Kali</td>
+          <td>Kali MariaDB uses unix_socket auth. The script auto-detects this via <code class="inline-code">sudo</code>. Ensure your user has sudo access.</td>
+        </tr>
+        <tr>
           <td><code class="inline-code">Module not found</code></td>
           <td>Ensure virtual environment is activated and run <code class="inline-code">pip install -r requirements.txt</code>.</td>
         </tr>
